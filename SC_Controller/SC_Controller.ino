@@ -19,12 +19,6 @@ int points = 0;
 char message = ' ';
 char Signal = ' ';
 
-//TODO: 
-//impliment PWM for LEDs to lower brightness
-//impliment UART communication
-//impliment input reactions
-
-
 void setup() {
   // put your setup code here, to run once:
   pinMode(greenLED, OUTPUT);
@@ -36,9 +30,6 @@ void setup() {
 
 void loop() {
   // put your main code here, to run repeatedly:
-
-  //int brightness = map(dutyCycle, 0, 100, 0, 255);
-
   resetSignal = digitalRead(button);
   
 
@@ -54,14 +45,6 @@ void loop() {
   }else{
     Signal = 'R';
   }
-
-  //analogWrite(greenLED, brightness);
-   
-
-  // for(int i=0;i<100;i++){
-  //   analogWrite(3, OFF);
-  //   delay(10);
-  // }
 
   if(Signal == 'G'){
     digitalWrite(greenLED, HIGH);

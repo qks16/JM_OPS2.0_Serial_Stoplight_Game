@@ -12,13 +12,8 @@ void loop() {
 
     message = Serial.read();
     delay(1000);
-    // Serial.print("message: ");
-    // Serial.println(message);
     Serial.write(message);
     delay(1000);
-    //Serial.write(message);f
-
-
 
   // Serial.print("points: ");
   // Serial.print(points);
