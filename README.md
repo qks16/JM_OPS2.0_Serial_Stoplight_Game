@@ -55,7 +55,29 @@ My version keeps the core idea: a random red or green signal, an answer received
 | D6 | Button (other side to 5V), with 10 kΩ and 0.1 µF to GND |
 | D7 | Buzzer through 220 Ω, then GND |
 
-For a two-board link, connect each board's TX to the other's RX and join their grounds. The schematic currently differs from this table and these serial connections (see Known Limitations).
+For the two-board link, each board's TX connects to the other's RX. This project assumes the two Nanos share a common ground, although the schematic does not draw that connection for the second board. Disconnect the TX and RX wires while uploading a sketch.
+
+## UART Communication
+
+UART (Universal Asynchronous Receiver Transmitter) sends data one bit at a time without a shared clock line. Instead, both sides agree on a speed, which is 9600 baud in this project. Each Nano sends on TX (D1) and receives on RX (D0), so the wires cross between boards.
+
+With the Arduino default format (8N1), each byte is sent as 1 start bit, 8 data bits and 1 stop bit:
+
+$$t_{byte} = \frac{10\ bits}{9600\ bits/s} \approx 1.04\ ms$$
+
+How the sketches use it:
+
+| Function | Use in this project |
+|---|---|
+| `Serial.begin(9600)` | Both sketches set the same baud rate |
+| `Serial.available()` | Both sketches wait until a byte has arrived |
+| `Serial.read()` | Reads one byte: the controller's answer, or the byte to echo |
+| `Serial.write()` | The second board echoes the byte back |
+| `Serial.println()` | The controller sends `reset` and the score as text |
+
+The controller compares a single character (`G` or `R`) with its current signal. Any other byte, including a newline, counts as a wrong answer.
+
+D0 and D1 are also used by the USB connection. Disconnect the wires between the boards while uploading a sketch or playing from the Serial Monitor.
 
 ## Button Debouncing
 
@@ -106,10 +128,6 @@ To play with one board:
 
 $$I = \frac{V_{supply} - V_f}{R} = \frac{5 - 2}{220} \approx 13.6\ mA$$
 
-**Serial byte time** at 9600 baud, with 10 bits per byte:
-
-$$t = \frac{10}{9600} \approx 1.04\ ms$$
-
 **Note length**, including the pause after it, where *n* is the duration value:
 
 $$t_{note} = 60n + \frac{60n}{3} = 80n\ ms$$
@@ -133,7 +151,6 @@ $$P = \left(\tfrac{1}{2}\right)^k$$
 ## Known Limitations and Future Improvements
 
 - The two sketches do not yet play a game together. Neither sends an answer first, and the relay later echoes the score text back, which the controller reads as wrong answers.
-- The schematic shows TX to TX and RX to RX, and shows the red LED on GND instead of D2 with green on D2 instead of D3.
 - The button only sends `reset`. It does not clear the score, and is only checked at the start of a round.
 - Without `randomSeed()`, the LED sequence repeats after every restart.
 - `playgoodtone()` and `playbadtone()` are missing the `void` return type.
