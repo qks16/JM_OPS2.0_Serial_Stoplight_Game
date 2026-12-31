@@ -55,11 +55,11 @@ My version keeps the core idea: a random red or green signal, an answer received
 | D6 | Button (other side to 5V), with 10 kΩ and 0.1 µF to GND |
 | D7 | Buzzer through 220 Ω, then GND |
 
-For the two-board link, each board's TX connects to the other's RX. This project assumes the two Nanos share a common ground, although the schematic does not draw that connection for the second board. Disconnect the TX and RX wires while uploading a sketch.
+**Run the project with only one serial data wire: the second Nano's TX (D1) to the controller's RX (D0).** The schematic also shows the controller's TX going to the second Nano's RX, but leave that wire disconnected. It would interfere with key presses arriving over USB and let the controller's messages be echoed back as answers. This project assumes the two Nanos share a common ground, although the schematic does not draw that connection for the second board. Disconnect the serial wire while uploading a sketch.
 
 ## UART Communication
 
-UART (Universal Asynchronous Receiver Transmitter) sends data one bit at a time without a shared clock line. Instead, both sides agree on a speed, which is 9600 baud in this project. Each Nano sends on TX (D1) and receives on RX (D0), so the wires cross between boards.
+UART (Universal Asynchronous Receiver Transmitter) sends data one bit at a time without a shared clock line. Instead, both sides agree on a speed, which is 9600 baud in this project. A Nano sends on TX (D1) and receives on RX (D0). This project uses one-way communication between the boards, from the second Nano's TX to the controller's RX.
 
 With the Arduino default format (8N1), each byte is sent as 1 start bit, 8 data bits and 1 stop bit:
 
@@ -73,11 +73,11 @@ How the sketches use it:
 | `Serial.available()` | Both sketches wait until a byte has arrived |
 | `Serial.read()` | Reads one byte: the controller's answer, or the byte to echo |
 | `Serial.write()` | The second board echoes the byte back |
-| `Serial.println()` | The controller sends `reset` and the score as text |
+| `Serial.println()` | The controller sends `reset` and the score as text, which the second Nano does not receive |
 
 The controller compares a single character (`G` or `R`) with its current signal. Any other byte, including a newline, counts as a wrong answer.
 
-D0 and D1 are also used by the USB connection. Disconnect the wires between the boards while uploading a sketch or playing from the Serial Monitor.
+D0 and D1 are also used by the USB connection. Disconnect the wire between the boards while uploading a sketch. To read the controller's score, connect it by USB and open its Serial Monitor at 9600 baud.
 
 ## Button Debouncing
 
@@ -116,11 +116,14 @@ This filters very short bounces. Longer bounces may still get through, so a soft
 
 Each `.ino` file is a separate sketch and needs its own folder. Put `tunes.h` and `pitches.h` in the `SC_Controller` folder.
 
-To play with one board:
+To play:
 
-1. Upload `SC_Controller.ino`.
-2. Open the Serial Monitor at **9600 baud** with line ending set to **No line ending**.
-3. When an LED lights, send `G` for green or `R` for red (uppercase).
+1. Upload `SC_Controller.ino` to the controller and `SC_Processing.ino` to the second Nano, with the serial wire disconnected.
+2. Connect only the second Nano's TX to the controller's RX, then connect the second Nano to a laptop by USB.
+3. Open its Serial Monitor at **9600 baud** with line ending set to **No line ending**.
+4. When an LED lights on the controller, type `G` for green or `R` for red (uppercase) and press Enter.
+
+That key press is the first UART message. The second Nano receives it from the laptop and passes it to the controller, which checks it against the lit LED.
 
 ## Equations
 
@@ -150,7 +153,21 @@ $$P = \left(\tfrac{1}{2}\right)^k$$
 
 ## Known Limitations and Future Improvements
 
-- The two sketches do not yet play a game together. Neither sends an answer first, and the relay later echoes the score text back, which the controller reads as wrong answers.
+### One-way communication between the boards
+
+Only the second Nano's TX can be connected to the controller's RX. Connecting the controller's TX back to the second Nano's RX puts two senders on one input, which can block key presses from the laptop. It would also let `reset` and score messages be echoed back as answers. As a result, the second Nano never receives data from the controller.
+
+**Planned fix:** I plan to have the second Nano's program handle laptop data and controller data separately, ignoring the controller while reading the laptop and ignoring the laptop while reading the controller.
+
+A software change alone is not enough, because one serial input cannot tell the two senders apart. The controller link also needs its own pin:
+
+- Keep `Serial` on the second Nano for the laptop.
+- Use the `SoftwareSerial` library for the controller, for example with D10 as RX (from the controller's TX) and D11 as TX (to the controller's RX).
+- Forward laptop key presses to the controller, and show controller messages on the laptop without sending them back.
+
+### Other issues
+
+
 - The button only sends `reset`. It does not clear the score, and is only checked at the start of a round.
 - Without `randomSeed()`, the LED sequence repeats after every restart.
 - `playgoodtone()` and `playbadtone()` are missing the `void` return type.
